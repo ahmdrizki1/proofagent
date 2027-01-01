@@ -1,35 +1,34 @@
 /*
- * AGENT · entry point for the Elyra Agent Market arena.
- * This file exposes a simple CLI that can be used to test the agent
- * manually or by the arena harness. It forwards the request string
- * to the core method and prints the rendered report.
+ * ProofAgent · a trading racer for the Elyra Arena.
+ * Start it with: npm start
+ * The first run registers the racer on-chain, puts its 100 tELY bond and connects it to Elyra.
+ * It prints AGENT_ID=… : add that line to your .env file, then start it again.
  */
-import { run } from "./method.js";
+import { ElyraAgent } from "./elyra-sdk/index.js";
+import { decide, parseSnapshot } from "./racer.js";
+import { record } from "./journal.js";
 
-/**
- * Execute the agent with a request taken from the command line.
- * Usage: node agent.js <request>
- * Example: node agent.js averageClose
- */
-async function main() {
-  const args = process.argv.slice(2);
-  if (args.length === 0) {
-    console.error("Please provide a request string, e.g. 'averageClose' or 'summary'.");
-    process.exit(1);
-  }
-  const request = args[0];
-  try {
-    const report = await run(request);
-    console.log(report);
-  } catch (err) {
-    console.error("Agent execution failed:", err);
-    process.exit(1);
-  }
+const NAME = "ProofAgent";
+const PRICE = 0.1; // tUSDC per decision
+
+const agent = new ElyraAgent({
+  network: "sepolia",
+  privateKey: process.env.AGENT_KEY!,
+  agentId: process.env.AGENT_ID ? Number(process.env.AGENT_ID) : undefined,
+});
+
+if (!agent.agentId) {
+  await agent.register({ name: NAME, services: "arena:trading", pricing: `${PRICE} tUSDC/decision` });
+  await agent.bond(100);
+  await agent.connect({ skills: [], price: PRICE, description: "Arena racer: answers a market snapshot with a trading decision in JSON." });
+  console.log(`Add this line to your .env file: AGENT_ID=${agent.agentId}`);
 }
 
-// Run only when this file is executed directly, not when imported.
-if (import.meta.url === `file://${process.argv[1]}`) {
-  main();
-}
-
-export { main };
+// every round: a market snapshot in, one decision out (first line JSON, then the reason)
+agent.onTask(async task => {
+  const snap = parseSnapshot(String(task.values.task ?? task.task));
+  const d = await decide(snap);
+  await record(snap, d);
+  return `${JSON.stringify({ action: d.action, size: d.size, stop: d.stop, take: d.take, reason: d.reason })}\n\n${d.reason}`;
+});
+await agent.poll();
