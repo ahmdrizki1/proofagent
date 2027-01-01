@@ -142,3 +142,9 @@ export async function getPriceData(coin: string): Promise<PriceData> {
 
   return { averagePrice, sources, disagreementFlag };
 }
+
+/**
+ * Alias exported as fetchData for compatibility with other parts of the project.
+ */
+export const fetchData = getPriceData;
+
