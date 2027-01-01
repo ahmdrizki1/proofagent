@@ -1,7 +1,29 @@
 // data.ts – fetches real public data for the agent
 
 import fetch from "node-fetch";
-import { PriceData, SourceResult } from "./types.js";
+
+/**
+ * Types describing the data returned by each source.
+ */
+export interface SourceResult {
+  /** Name of the data source, e.g., "Hyperliquid" */
+  source: string;
+  /** Price value returned by the source, undefined if an error occurred */
+  price?: number;
+  /** Unix timestamp (ms) when the price was observed */
+  time?: number;
+  /** Error message if the fetch failed, otherwise undefined */
+  error?: string;
+}
+
+export interface PriceData {
+  /** Average of all successfully fetched prices */
+  averagePrice: number;
+  /** All source results, including errors */
+  sources: SourceResult[];
+  /** True when any two sources differ by more than 2% */
+  disagreementFlag: boolean;
+}
 
 /**
  * Helper to fetch JSON and throw if status not 200.

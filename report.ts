@@ -6,7 +6,6 @@
  * number now carries its own evidence so the client can see where the
  * figure comes from.
  */
-import { render as _render } from "./render.js";
 
 export interface FindingPoint {
   /** Human readable label, e.g. "BTC price" */
@@ -63,4 +62,5 @@ export function render(findings: Findings): string {
   return verdict + "\n" + table + evidenceSection;
 }
 
-export default _render;
+// Export render as the default for compatibility with existing imports
+export default render;
